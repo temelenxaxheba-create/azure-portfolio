@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux & Cloud Network Terminal Trainer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0d1117; color: #e6edf3; padding: 16px; line-height: 1.5; }
+    .container { max-width: 650px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; color: #58a6ff; margin-bottom: 4px; }
+    .subtitle { font-size: 0.9rem; color: #8b949e; margin-bottom: 16px; }
+    .card { background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .badge { display: inline-block; background: #1f6feb33; color: #58a6ff; font-size: 0.75rem; padding: 3px 8px; border-radius: 12px; margin-bottom: 8px; font-weight: 600; }
+    .task-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+    .task-desc { font-size: 0.9rem; color: #c9d1d9; }
+    .terminal { background: #010409; border: 1px solid #30363d; border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; margin-bottom: 14px; min-height: 150px; max-height: 240px; overflow-y: auto; }
+    .prompt { color: #3fb950; }
+    .output { color: #c9d1d9; white-space: pre-wrap; margin: 6px 0 10px; }
+    .error { color: #f85149; margin: 6px 0 10px; }
+    .input-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input { flex: 1; background: #0d1117; border: 1px solid #30363d; color: #e6edf3; padding: 10px; border-radius: 6px; font-family: monospace; font-size: 0.9rem; }
+    input:focus { outline: none; border-color: #58a6ff; }
+    button { background: #238636; color: #fff; border: none; padding: 10px 14px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    button:hover { background: #2ea043; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .chip { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 6px 10px; border-radius: 6px; font-family: monospace; font-size: 0.8rem; cursor: pointer; }
+    .chip:hover { border-color: #58a6ff; color: #58a6ff; }
+    .feedback { background: #1f6feb1a; border-left: 3px solid #58a6ff; padding: 10px 12px; font-size: 0.85rem; border-radius: 4px; display: none; margin-bottom: 12px; }
+    .next-btn { background: #1f6feb; width: 100%; display: none; }
+    .next-btn:hover { background: #388bfd; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Linux & Network Terminal Trainer</h1>
+    <p class="subtitle">Practice real cloud server troubleshooting commands</p>
+
+    <div class="card">
+      <span class="badge" id="step-badge">Scenario 1 of 5</span>
+      <div class="task-title" id="task-title"></div>
+      <div class="task-desc" id="task-desc"></div>
+    </div>
+
+    <div class="terminal" id="terminal">
+      <div class="output">azureuser@ubuntu-vm:~$ # Ready. Tap a command below or type it in.</div>
+    </div>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="input-row">
+      <input type="text" id="cmd-input" placeholder="Type command (e.g. ip a)..." autocomplete="off" autocapitalize="none" />
+      <button onclick="runCommand()">Run</button>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextScenario()">Next Scenario →</button>
+  </div>
+
+  <script>
+    const scenarios = [
+      {
+        title: "Find the VM's Private IP Address",
+        desc: "You just deployed an Ubuntu VM in an Azure VNet. Check its network interfaces and private IP address.",
+        valid: ["ip a", "ip addr"],
+        choices: ["ip a", "ls -la", "ping 8.8.8.8", "df -h"],
+        output: "1: lo: <LOOPBACK,UP> mtu 65536\n    inet 127.0.0.1/8 scope host lo\n2: eth0: <BROADCAST,MULTICAST,UP> mtu 1500\n    inet 10.0.1.4/24 brd 10.0.1.255 scope global eth0",
+        explain: "Correct! 'ip a' (ip addr) shows network interfaces. 'eth0' has the private Azure VNet IP 10.0.1.4."
+      },
+      {
+        title: "Test Outbound Internet Connectivity",
+        desc: "Verify if your cloud server can reach the internet by sending 2 test packets to Google's public DNS (8.8.8.8).",
+        valid: ["ping -c 2 8.8.8.8", "ping 8.8.8.8"],
+        choices: ["ping -c 2 8.8.8.8", "ip route", "whoami", "curl localhost"],
+        output: "PING 8.8.8.8 (8.8.8.8) 56(84) bytes of data.\n64 bytes from 8.8.8.8: icmp_seq=1 ttl=115 time=11.4 ms\n64 bytes from 8.8.8.8: icmp_seq=2 ttl=115 time=11.1 ms\n--- 8.8.8.8 ping statistics ---\n2 packets transmitted, 2 received, 0% packet loss",
+        explain: "Nice! 'ping' uses ICMP packets to verify reachability and measure network latency (11.4 ms)."
+      },
+      {
+        title: "Check Open Ports & Listening Services",
+        desc: "Your web app isn't loading. Check which TCP/UDP ports (like SSH 22 or HTTP 80) are actively listening on the server.",
+        valid: ["ss -tuln", "ss -tulnp", "ss"],
+        choices: ["ss -tuln", "mkdir web", "ping 10.0.1.4", "cat /etc/hosts"],
+        output: "Netid  State   Recv-Q  Send-Q   Local Address:Port   Peer Address:Port\ntcp    LISTEN  0       128            0.0.0.0:22          0.0.0.0:*\ntcp    LISTEN  0       511            0.0.0.0:80          0.0.0.0:*",
+        explain: "Spot on! 'ss -tuln' shows active sockets. Both port 22 (SSH) and port 80 (HTTP) are listening."
+      },
+      {
+        title: "Check DNS Resolution",
+        desc: "Test whether DNS is working properly by looking up the IP address for microsoft.com.",
+        valid: ["nslookup microsoft.com", "dig microsoft.com"],
+        choices: ["nslookup microsoft.com", "ip link", "free -m", "pwd"],
+        output: "Server:         168.63.129.16\nAddress:        168.63.129.16#53\n\nNon-authoritative answer:\nName:   microsoft.com\nAddress: 20.70.246.20",
+        explain: "Great! Azure's internal DNS server (168.63.129.16) resolved microsoft.com to an IP address."
+      },
+      {
+        title: "Check Available Disk Space",
+        desc: "Logs are filling up the VM. Check how much storage space is left in human-readable format.",
+        valid: ["df -h", "df"],
+        choices: ["df -h", "ip a", "ss -tuln", "traceroute 8.8.8.8"],
+        output: "Filesystem      Size  Used Avail Use% Mounted on\n/dev/root        30G   12G   18G  40% /\ntmpfs           1.9G     0  1.9G   0% /dev/shm",
+        explain: "Awesome! 'df -h' shows disk usage in GB/MB. The root drive '/' is only 40% full."
+      }
+    ];
+
+    let current = 0;
+
+    function loadScenario() {
+      const s = scenarios[current];
+      document.getElementById("step-badge").textContent = `Scenario ${current + 1} of ${scenarios.length}`;
+      document.getElementById("task-title").textContent = s.title;
+      document.getElementById("task-desc").textContent = s.desc;
+      document.getElementById("cmd-input").value = "";
+      document.getElementById("feedback").style.display = "none";
+      document.getElementById("next-btn").style.display = "none";
+
+      const chipsDiv = document.getElementById("chips");
+      chipsDiv.innerHTML = "";
+      s.choices.forEach(cmd => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = cmd;
+        btn.onclick = () => {
+          document.getElementById("cmd-input").value = cmd;
+          runCommand();
+        };
+        chipsDiv.appendChild(btn);
+      });
+    }
+
+    function runCommand() {
+      const input = document.getElementById("cmd-input").value.trim().toLowerCase();
+      if (!input) return;
+
+      const s = scenarios[current];
+      const term = document.getElementById("terminal");
+      const cmdLine = document.createElement("div");
+      cmdLine.innerHTML = `<span class="prompt">azureuser@ubuntu-vm:~$</span> ${input}`;
+      term.appendChild(cmdLine);
+
+      const res = document.createElement("div");
+      if (s.valid.includes(input)) {
+        res.className = "output";
+        res.textContent = s.output;
+        term.appendChild(res);
+
+        const fb = document.getElementById("feedback");
+        fb.textContent = s.explain;
+        fb.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+      } else {
+        res.className = "error";
+        res.textContent = `Command '${input}' ran, but didn't solve this task. Try one of the suggested commands above!`;
+        term.appendChild(res);
+      }
+      term.scrollTop = term.scrollHeight;
+    }
+
+    function nextScenario() {
+      current = (current + 1) % scenarios.length;
+      document.getElementById("terminal").innerHTML = `<div class="output">azureuser@ubuntu-vm:~$ # Scenario ${current + 1} loaded.</div>`;
+      loadScenario();
+    }
+
+    document.getElementById("cmd-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") runCommand();
+    });
+
+    loadScenario();
+  </script>
+</body>
+</html>
